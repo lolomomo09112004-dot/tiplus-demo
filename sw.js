@@ -4,7 +4,7 @@
 // C'est la stratégie « NetworkFirst + networkTimeoutSeconds » de Workbox (Google), écrite à la main.
 // Préchargement de navigation : la page part sur le réseau pendant que ce script démarre.
 // Icônes et images : copie locale d'abord.
-const C='tiplus-demo-v5',HOME='index.html',F=['./',HOME,'manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'],WAIT=3000;
+const C='tiplus-demo-v6',HOME='index.html',F=['./',HOME,'manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'],WAIT=3000;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{
   if(self.registration.navigationPreload){try{await self.registration.navigationPreload.enable()}catch(_){}}
