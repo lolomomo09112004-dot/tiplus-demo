@@ -6,13 +6,15 @@
 | [Ionicons](https://github.com/ionic-team/ionicons) | Icônes | MIT, © Ionic |
 | [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) | Icônes | MIT, © Microsoft |
 | [Lucide](https://github.com/lucide-icons/lucide) | Icônes | ISC, © Lucide Contributors |
-| [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) | Visuels de la boucherie et du fleuriste | MIT, © Microsoft |
+| [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) | Petits visuels de la boucherie et du fleuriste | MIT, © Microsoft |
 | [Inter](https://github.com/rsms/inter) | Quelques lettres, hors iPhone et Mac | SIL OFL 1.1 |
 | [haptics](https://github.com/howdoiusekeyboard/haptics) | Principe des vibrations sur iPhone | MIT |
 | [axe-core](https://github.com/dequelabs/axe-core) | Contrôle d'accessibilité (développement) | MPL 2.0 |
 | [UglifyJS](https://github.com/mishoo/UglifyJS), [rcssmin](https://github.com/ndparker/rcssmin) | Allègement du code (développement) | BSD 2-Clause, Apache 2.0 |
 
-Les viennoiseries, gâteaux et charcuteries, le drapeau breton et Malo ont été dessinés pour Tiplus.
+Les viennoiseries, gâteaux et charcuteries détourés, le drapeau breton et Malo ont été dessinés pour Tiplus.
+
+Les photos de la Boutique viennent d'Unsplash et de Pexels (licences gratuites, usage commercial permis). Détail : `photos/CREDITS.md`.
 
 ## Textes des licences
 

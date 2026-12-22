@@ -19,12 +19,14 @@
   ],
   "shortcuts": [
     { "name": "Commander", "url": "./?p=commander", "icons": [{ "src": "raccourcis/commander.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "La Boutique", "short_name": "Boutique", "url": "./?p=boutique", "icons": [{ "src": "raccourcis/boutique.png", "sizes": "96x96", "type": "image/png" }] },
     { "name": "Ma carte de fidélité", "short_name": "Fidélité", "url": "./?p=fidelite", "icons": [{ "src": "raccourcis/fidelite.png", "sizes": "96x96", "type": "image/png" }] },
     { "name": "Mes commandes", "short_name": "Commandes", "url": "./?p=commandes", "icons": [{ "src": "raccourcis/commandes.png", "sizes": "96x96", "type": "image/png" }] }
   ],
   "screenshots": [
     { "src": "captures/accueil.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "L’accueil et les stories" },
     { "src": "captures/commander.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Commander à l’avance" },
+    { "src": "captures/boutique.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "La Boutique, en photo" },
     { "src": "captures/fidelite.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "La carte de fidélité" }
   ]
 }

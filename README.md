@@ -17,6 +17,7 @@ Les pages demandent donc aux moteurs de recherche de ne pas les indexer (`noinde
 | `mentions-legales/`, `conditions-vente/`… | Pages légales, aide et contact, avec une adresse directe |
 | `vercel.json` | En-têtes de sécurité et durée de cache |
 | `lecteur-qr.js` | Lecture du code affiché en caisse, chargée au premier scan (projet libre `qr`) |
+| `photos/` | Photos d'exemple de la Boutique (Unsplash, Pexels), en grand et en vignettes (`s/`) |
 | `inc/`, `bz/`, `captures/`, `raccourcis/`, `splash/` | Images |
 
 ## Avant la mise en vente
@@ -30,7 +31,9 @@ Les pages demandent donc aux moteurs de recherche de ne pas les indexer (`noinde
 7. **Notifications** : elles s'affichent quand l'appli est ouverte. Pour prévenir une appli fermée, il faut un serveur d'envoi (Web Push).
 8. **Commandes, tampons et récompenses** : ils sont enregistrés sur le téléphone. Pour les recevoir en boutique, il faut une base de données.
    Le code de caisse change toutes les 30 secondes et ne compte qu'une fois par téléphone, mais il est calculé dans l'appli : un service en ligne devra le signer pour empêcher la fraude.
-9. Retirer `noindex` (dans `index.html` et `vercel.json`) quand l'appli porte le nom d'un vrai client.
+9. **Photos et produits de la Boutique** : ce que le commerçant change dans « Ma boutique » reste sur son téléphone. Pour que ses clients le voient, il faut un compte commerçant, une base de données et un espace de stockage d'images.
+   Les photos d'exemple sont à remplacer par les siennes (voir `photos/CREDITS.md`).
+10. Retirer `noindex` (dans `index.html` et `vercel.json`) quand l'appli porte le nom d'un vrai client.
 
 ## Réglages Vercel (Settings > Environment Variables)
 

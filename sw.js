@@ -5,7 +5,7 @@
 // Préchargement de navigation : la page part sur le réseau pendant que ce script démarre.
 // Icônes et images : copie locale d'abord. La vidéo du drapeau et les appels à /api passent directement par le réseau.
 // Les pages légales ont chacune leur copie : elles ne remplacent jamais celle de l'appli.
-const C='tiplus-demo-v16',HOME='./',F=[HOME,'manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','lecteur-qr.js','inc/s/croissant.webp','inc/s/panier.webp','inc/s/buche.webp','inc/s/baguette.webp','inc/croissant.webp'],WAIT=3000;
+const C='tiplus-demo-v17',HOME='./',F=[HOME,'manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','lecteur-qr.js','inc/s/croissant.webp','inc/s/panier.webp','inc/s/buche.webp','inc/s/baguette.webp','inc/croissant.webp','photos/s/croissant.webp','photos/s/levain.webp','photos/s/macarons.webp','photos/fraisier.webp','photos/buche.webp','photos/croissant.webp'],WAIT=3000;
 const APP=new URL('./',self.location).pathname;
 self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(C);await c.add(HOME);await Promise.all(F.slice(1).map(f=>c.add(f).catch(()=>{})))})());self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{
@@ -32,5 +32,7 @@ self.addEventListener('fetch',e=>{
     e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>keep(r,res))));
   }
 });
+// l'appli, une fois ouverte et tranquille, demande de garder les vignettes de la Boutique : elle se parcourt ensuite sans réseau
+self.addEventListener('message',e=>{const L=e.data&&e.data.garder;if(!Array.isArray(L))return;e.waitUntil((async()=>{const c=await caches.open(C);for(const f of L.slice(0,80)){const u=new URL(f,self.location);if(u.origin!==location.origin||!u.pathname.includes('/photos/'))continue;if(!await c.match(u.href))try{const r=await fetch(u.href);if(r.ok)await c.put(u.href,r)}catch(_){return}}})())});
 // toucher une notification ouvre l'appli
 self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil((async()=>{const l=await self.clients.matchAll({type:'window',includeUncontrolled:true});if(l.length)return l[0].focus();return self.clients.openWindow('./?p=commandes')})())});
