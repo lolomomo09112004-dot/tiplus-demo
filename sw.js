@@ -5,7 +5,7 @@
 // Préchargement de navigation : la page part sur le réseau pendant que ce script démarre.
 // Icônes et images : copie locale d'abord. La vidéo du drapeau et les appels à /api passent directement par le réseau.
 // Les pages légales ont chacune leur copie : elles ne remplacent jamais celle de l'appli.
-const C='tiplus-demo-v17',HOME='./',F=[HOME,'manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','lecteur-qr.js','inc/s/croissant.webp','inc/s/panier.webp','inc/s/buche.webp','inc/s/baguette.webp','inc/croissant.webp','photos/s/croissant.webp','photos/s/levain.webp','photos/s/macarons.webp','photos/fraisier.webp','photos/buche.webp','photos/croissant.webp'],WAIT=3000;
+const C='tiplus-demo-v18',HOME='./',F=[HOME,'manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','lecteur-qr.js','inc/s/croissant.webp','inc/s/panier.webp','inc/s/buche.webp','inc/s/baguette.webp','inc/croissant.webp','photos/s/croissant.webp','photos/s/levain.webp','photos/s/macarons.webp','photos/fraisier.webp','photos/buche.webp','photos/croissant.webp'],WAIT=3000;
 const APP=new URL('./',self.location).pathname;
 self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(C);await c.add(HOME);await Promise.all(F.slice(1).map(f=>c.add(f).catch(()=>{})))})());self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{
