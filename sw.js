@@ -1,33 +1,36 @@
-// Tiplus : réseau d'abord pour les pages (toujours la dernière version), mais si le réseau
+// Tiplus : réseau d'abord pour l'appli (toujours la dernière version), mais si le réseau
 // traîne plus de 3 s (cave, sous-sol, une seule barre), on ouvre tout de suite la copie locale
 // et la nouvelle version est enregistrée en arrière-plan pour la prochaine ouverture.
 // C'est la stratégie « NetworkFirst + networkTimeoutSeconds » de Workbox (Google), écrite à la main.
 // Préchargement de navigation : la page part sur le réseau pendant que ce script démarre.
-// Icônes et images : copie locale d'abord. La vidéo du drapeau passe directement par le réseau.
-const C='tiplus-demo-v14',HOME='index.html',F=['./',HOME,'manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'],WAIT=3000;
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)));self.skipWaiting()});
+// Icônes et images : copie locale d'abord. La vidéo du drapeau et les appels à /api passent directement par le réseau.
+// Les pages légales ont chacune leur copie : elles ne remplacent jamais celle de l'appli.
+const C='tiplus-demo-v16',HOME='./',F=[HOME,'manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','lecteur-qr.js','inc/s/croissant.webp','inc/s/panier.webp','inc/s/buche.webp','inc/s/baguette.webp','inc/croissant.webp'],WAIT=3000;
+const APP=new URL('./',self.location).pathname;
+self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(C);await c.add(HOME);await Promise.all(F.slice(1).map(f=>c.add(f).catch(()=>{})))})());self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{
   if(self.registration.navigationPreload){try{await self.registration.navigationPreload.enable()}catch(_){}}
   const k=await caches.keys();await Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)));await self.clients.claim();
 })())});
-function keep(key,res){if(res&&res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(key,cp))}return res}
+function keep(key,res){if(res&&res.ok&&!res.redirected){const cp=res.clone();caches.open(C).then(c=>c.put(key,cp))}return res}
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url);if(u.origin!==location.origin)return;
-  if(u.pathname.endsWith('.mp4'))return; // vidéo : laissée au navigateur (lecture par morceaux sur iPhone)
-  const nav=r.mode==='navigate'||u.pathname.endsWith('/')||u.pathname.endsWith('.html');
-  const page=nav||u.pathname.endsWith('.webmanifest');
-  if(page){
-    const key=nav?HOME:r;
+  if(u.pathname.endsWith('.mp4')||u.pathname.includes('/api/')||u.pathname.endsWith('version.json'))return;
+  const app=u.pathname===APP||u.pathname===APP+'index.html',nav=r.mode==='navigate';
+  if(app||nav||u.pathname.endsWith('.webmanifest')){
+    const key=app?HOME:u.origin+u.pathname;
     e.respondWith((async()=>{
-      const net=(async()=>{const pre=r.mode==='navigate'&&e.preloadResponse?await e.preloadResponse:null;return keep(key,pre||await fetch(r,{cache:'no-store'}))})();
+      const net=(async()=>{const pre=nav&&e.preloadResponse?await e.preloadResponse:null;return keep(key,pre||await fetch(r,{cache:'no-store'}))})();
       e.waitUntil(net.then(()=>{},()=>{}));
-      const local=()=>caches.match(key,{ignoreSearch:true}).then(m=>m||caches.match(HOME));
+      const local=()=>caches.match(key,{ignoreSearch:true});
       const slow=new Promise(ok=>setTimeout(ok,WAIT)).then(local);
       try{const first=await Promise.race([net,slow]);if(first)return first}catch(_){}
-      try{return await net}catch(err){const m=await local();if(m)return m;throw err}
+      try{return await net}catch(err){const m=await local()||(nav?await caches.match(HOME):null);if(m)return m;throw err}
     })());
   }else{
     e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>keep(r,res))));
   }
 });
+// toucher une notification ouvre l'appli
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil((async()=>{const l=await self.clients.matchAll({type:'window',includeUncontrolled:true});if(l.length)return l[0].focus();return self.clients.openWindow('./?p=commandes')})())});

@@ -1,25 +1,30 @@
 {
- "name": "Les Fréros Seb & Nico",
- "short_name": "Seb & Nico",
- "lang": "fr",
- "start_url": "./",
- "scope": "./",
- "display": "standalone",
- "orientation": "portrait",
- "background_color": "#FAFBFB",
- "theme_color": "#FAFBFB",
- "icons": [
-  {
-   "src": "icon-192.png",
-   "sizes": "192x192",
-   "type": "image/png",
-   "purpose": "any"
-  },
-  {
-   "src": "icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "any"
-  }
- ]
+  "id": "/",
+  "name": "Les Fréros Seb & Nico",
+  "short_name": "Seb & Nico",
+  "description": "Démonstration Tiplus : commander à l’avance, cumuler ses tampons, suivre les fournées.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FAFBFB",
+  "theme_color": "#FAFBFB",
+  "categories": ["food", "shopping", "lifestyle"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Commander", "url": "./?p=commander", "icons": [{ "src": "raccourcis/commander.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Ma carte de fidélité", "short_name": "Fidélité", "url": "./?p=fidelite", "icons": [{ "src": "raccourcis/fidelite.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Mes commandes", "short_name": "Commandes", "url": "./?p=commandes", "icons": [{ "src": "raccourcis/commandes.png", "sizes": "96x96", "type": "image/png" }] }
+  ],
+  "screenshots": [
+    { "src": "captures/accueil.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "L’accueil et les stories" },
+    { "src": "captures/commander.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Commander à l’avance" },
+    { "src": "captures/fidelite.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "La carte de fidélité" }
+  ]
 }
