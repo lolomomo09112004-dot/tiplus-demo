@@ -3,8 +3,8 @@
 // et la nouvelle version est enregistrée en arrière-plan pour la prochaine ouverture.
 // C'est la stratégie « NetworkFirst + networkTimeoutSeconds » de Workbox (Google), écrite à la main.
 // Préchargement de navigation : la page part sur le réseau pendant que ce script démarre.
-// Icônes et images : copie locale d'abord.
-const C='tiplus-demo-v9',HOME='index.html',F=['./',HOME,'manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'],WAIT=3000;
+// Icônes et images : copie locale d'abord. La vidéo du drapeau passe directement par le réseau.
+const C='tiplus-demo-v10',HOME='index.html',F=['./',HOME,'manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'],WAIT=3000;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{
   if(self.registration.navigationPreload){try{await self.registration.navigationPreload.enable()}catch(_){}}
@@ -14,6 +14,7 @@ function keep(key,res){if(res&&res.ok){const cp=res.clone();caches.open(C).then(
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url);if(u.origin!==location.origin)return;
+  if(u.pathname.endsWith('.mp4'))return; // vidéo : laissée au navigateur (lecture par morceaux sur iPhone)
   const nav=r.mode==='navigate'||u.pathname.endsWith('/')||u.pathname.endsWith('.html');
   const page=nav||u.pathname.endsWith('.webmanifest');
   if(page){
