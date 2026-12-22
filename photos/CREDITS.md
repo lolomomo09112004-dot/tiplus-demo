@@ -4,7 +4,7 @@ Ces photos servent à la démonstration. Le commerçant les remplace par les sie
 
 Licences : [Unsplash](https://unsplash.com/license) et [Pexels](https://www.pexels.com/license/). Usage commercial gratuit, sans obligation de citer l’auteur. Les photos ont été recadrées au carré, allégées et légèrement accordées entre elles.
 
-## Origine vérifiée, photo par photo (41)
+## Origine vérifiée, photo par photo (40)
 
 | Fichier | Auteur | Origine |
 |---|---|---|
@@ -17,7 +17,6 @@ Licences : [Unsplash](https://unsplash.com/license) et [Pexels](https://www.pexe
 | chocolat.webp | voir la page | [Pexels](https://www.pexels.com/photo/10249461/) |
 | focaccia.webp | voir la page | [Pexels](https://www.pexels.com/photo/33657315/) |
 | vitrine.webp | voir la page | [Unsplash](https://images.unsplash.com/photo-1568254183919-78a4f43a2877) |
-| comptoir.webp | voir la page | [Unsplash](https://images.unsplash.com/photo-1534432182912-63863115e106) |
 | cote-de-boeuf.webp | voir la page | [Pexels](https://www.pexels.com/photo/raw-beef-on-table-11898916/) |
 | entrecote.webp | Sergey Kotenev | [Unsplash](https://unsplash.com/photos/HqFiPW61TeI) |
 | roti-boeuf.webp | Domenico Scaglione | [Pexels](https://www.pexels.com/photo/rolled-raw-beef-on-dark-slate-surface-28881690/) |
