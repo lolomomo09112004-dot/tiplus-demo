@@ -1,7 +1,7 @@
 # Tiplus, démonstration
 
 L'appli d'un commerce de quartier : commande à l'avance, carte de fidélité, fournées, stories, assistant.
-Site statique (aucune étape de construction) et deux fonctions serverless. Hébergement prévu : Vercel.
+Site statique (aucune étape de construction) et quatre petites fonctions serverless. Hébergement prévu : Vercel.
 
 La boulangerie présentée est réelle, mais **cette démonstration n'est pas officielle** : elle n'a ni commandé, ni validé cette appli.
 Les pages demandent donc aux moteurs de recherche de ne pas les indexer (`noindex`).
@@ -14,6 +14,9 @@ Les pages demandent donc aux moteurs de recherche de ne pas les indexer (`noinde
 | `sw.js`, `manifest.webmanifest`, `version.json` | Installation, hors connexion, annonce des mises à jour |
 | `api/chat.js` | Malo, l'assistant (API Anthropic) |
 | `api/contact.js` | Formulaire de contact et renonciation au contrat (Resend) |
+| `api/c.js` | Adresse courte d'une boutique, `/c/ma-boutique` : nom et photo pour les aperçus de lien, puis ouverture de l'appli |
+| `api/manifest.js` | Nom et icône de chaque boutique pour l'écran d'accueil, et ceux du comptoir |
+| `icones/` | Icônes du comptoir et icône par défaut d'une boutique |
 | `mentions-legales/`, `conditions-vente/`… | Pages légales, aide et contact, avec une adresse directe |
 | `vercel.json` | En-têtes de sécurité et durée de cache |
 | `lecteur-qr.js` | Lecture du code affiché en caisse, chargée au premier scan (projet libre `qr`) |
@@ -28,12 +31,14 @@ Les pages demandent donc aux moteurs de recherche de ne pas les indexer (`noinde
 4. **Encadré officiel sur les garanties** dans les conditions de vente.
 5. **Relecture** des textes par un professionnel du droit.
 6. **Paiement en ligne** : la démonstration n'encaisse rien. Il faut un prestataire (Stripe, SumUp…) et un compte par boutique.
-7. **Notifications** : elles s'affichent quand l'appli est ouverte. Pour prévenir une appli fermée, il faut un serveur d'envoi (Web Push).
-8. **Commandes, tampons et récompenses** : ils sont enregistrés sur le téléphone. Pour les recevoir en boutique, il faut une base de données.
-   Le code de caisse change toutes les 30 secondes et ne compte qu'une fois par téléphone, mais il est calculé dans l'appli : un service en ligne devra le signer pour empêcher la fraude.
-9. **Photos et produits de la Boutique** : ce que le commerçant change dans « Ma boutique » reste sur son téléphone. Pour que ses clients le voient, il faut un compte commerçant, une base de données et un espace de stockage d'images.
-   Les photos d'exemple sont à remplacer par les siennes (voir `photos/CREDITS.md`).
-10. Retirer `noindex` (dans `index.html` et `vercel.json`) quand l'appli porte le nom d'un vrai client.
+7. **Comptes commerçants** : la base de données, le compte, l'envoi des photos, les commandes au comptoir, la carte de fidélité vérifiée et les notifications sont écrits et testés. Il reste à ouvrir la base (Supabase, à Paris) et à renseigner son adresse. Tant que ce n'est pas fait, rien ne part du téléphone.
+8. **Photos d'exemple** : une vraie boutique n'affiche que les siennes. Celles de la démonstration sont listées dans `photos/CREDITS.md`.
+9. Retirer `noindex` (dans `index.html` et `vercel.json`) quand l'appli porte le nom d'un vrai client.
+
+## Essayer avec une vraie boutique
+
+`/essayer` ouvre l'essai commerçant : métier, nom, horaires, prix, et le comptoir s'ouvre avec une première commande. Tout reste sur le téléphone.
+Dans « Réglages » du comptoir, « Envoyer cet essai » prépare un lien au nom de la boutique, avec ses prix : `/?p=commercant&m=boulangerie&nom=…&ville=…`.
 
 ## Réglages Vercel (Settings > Environment Variables)
 
