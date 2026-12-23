@@ -98,6 +98,11 @@ create unique index on tiplus.abonnes (endpoint, genre, boutique, coalesce(comma
 create index on tiplus.abonnes (boutique, genre);
 create table tiplus.envois (id uuid primary key default gen_random_uuid(), boutique uuid not null references tiplus.boutiques on delete cascade,
   genre text not null, commande uuid references tiplus.commandes on delete cascade, charge jsonb not null, cree timestamptz not null default now());
+create table tiplus.messages ( -- le formulaire de contact : à la boutique, ou à Tiplus quand « boutique » est vide
+  id uuid primary key default gen_random_uuid(), boutique uuid references tiplus.boutiques on delete cascade,
+  sujet text not null, nom text not null default '', email text not null, texte text not null, infos text not null default '',
+  lu boolean not null default false, cree timestamptz not null default now());
+create index on tiplus.messages (boutique, cree desc);
 create table tiplus.freins (cle text not null, t timestamptz not null, n int not null default 1, primary key (cle, t));
 
 do $$ declare r record; begin
@@ -199,8 +204,13 @@ create function tiplus.ouvre_session(b uuid, c uuid, r text, app text) returns t
 declare j text := tiplus.jeton(32); begin
   insert into tiplus.sessions (h, compte, boutique, role, appareil) values (tiplus.empreinte(j), c, b, r, tiplus.txt(app, 40)); return j; end $$;
 create function tiplus.moi(s tiplus.sessions) returns jsonb language sql stable set search_path = '' as $$
-  select jsonb_build_object('role', s.role, 'canal', 'p-' || b.canal, 'secret', b.secret, 'seq', b.seq, 'email', case when s.role = 'patron' then c.email end, 'fondateur', coalesce(c.fondateur, false) and s.role = 'patron', 'b', tiplus.vitrine(b, true))
+  select jsonb_build_object('role', s.role, 'canal', 'p-' || b.canal, 'secret', b.secret, 'seq', b.seq, 'email', case when s.role = 'patron' then c.email end, 'fondateur', coalesce(c.fondateur, false) and s.role = 'patron', 'msg', (select count(*) from tiplus.messages m where not m.lu and s.role = 'patron' and (m.boutique = s.boutique or m.boutique is null and c.fondateur)), 'b', tiplus.vitrine(b, true))
   from tiplus.boutiques b left join tiplus.comptes c on c.id = s.compte where b.id = s.boutique $$;
+
+-- les messages que cette session peut lire : ceux de la boutique, et ceux adressés à Tiplus pour son fondateur
+create function tiplus.boite(s tiplus.sessions) returns setof tiplus.messages language sql stable set search_path = '' as $$
+  select m.* from tiplus.messages m where s.role = 'patron' and (m.boutique = s.boutique or m.boutique is null and exists (select 1 from tiplus.comptes c where c.id = s.compte and c.fondateur)) $$;
+create function tiplus.non_lus(s tiplus.sessions) returns int language sql stable set search_path = '' as $$ select count(*)::int from tiplus.boite(s) m where not m.lu $$;
 
 -- ---------- compte : ouvrir, entrer, retrouver ----------
 create function tiplus.adresse_libre(nom text, ville text, sauf uuid default null) returns text language plpgsql stable set search_path = '' as $$
@@ -433,7 +443,7 @@ create function tiplus.f_comptoir(s tiplus.sessions, p jsonb) returns jsonb lang
 declare b tiplus.boutiques; d bigint := coalesce((p->>'q')::bigint, 0); r jsonb; begin
   select * into b from tiplus.boutiques where id = s.boutique;
   if b.menage < current_date then perform tiplus.menage(b.id); end if;
-  r := jsonb_build_object('q', b.seq, 'v', b.v, 'l', coalesce((select jsonb_agg(tiplus.commande_json(c) order by c.seq) from tiplus.commandes c where c.boutique = b.id and c.seq > d and (d > 0 or c.retrait > now() - interval '3 days')), '[]'::jsonb));
+  r := jsonb_build_object('q', b.seq, 'v', b.v, 'msg', tiplus.non_lus(s), 'l', coalesce((select jsonb_agg(tiplus.commande_json(c) order by c.seq) from tiplus.commandes c where c.boutique = b.id and c.seq > d and (d > 0 or c.retrait > now() - interval '3 days')), '[]'::jsonb));
   if (p->>'v')::bigint is distinct from b.v then r := r || jsonb_build_object('b', tiplus.vitrine(b, true)); end if; return r; end $$;
 create function tiplus.f_etat(s tiplus.sessions, p jsonb) returns jsonb language plpgsql volatile set search_path = '' as $$
 declare c tiplus.commandes; ne int := (p->>'st')::int; b tiplus.boutiques; begin
@@ -496,6 +506,24 @@ declare g text := p->>'genre'; s tiplus.sessions; b uuid; c uuid; e text := p->'
 create function tiplus.f_essai(s tiplus.sessions, p jsonb) returns jsonb language plpgsql volatile set search_path = '' as $$ begin
   if tiplus.frein('ess', s.id::text, 10, 3600) then return tiplus.err('trop'); end if; return jsonb_build_object('n', tiplus.pousser('comptoir', s.boutique, null, '{"t":"Tout fonctionne","b":"Vos prochaines commandes sonneront ici.","u":"?p=comptoir","tag":"essai"}')); end $$;
 
+-- ---------- messages : un client écrit à la boutique, ou quelqu’un écrit à Tiplus ----------
+create function tiplus.f_contact(p jsonb) returns jsonb language plpgsql volatile set search_path = '' as $$
+declare j text := p->>'sujet'; e text := lower(btrim(coalesce(p->>'email',''))); t text := btrim(replace(coalesce(p->>'texte',''), E'\r', '')); b tiplus.boutiques; m tiplus.messages; x record; begin
+  if coalesce(p->>'site','') <> '' then return '{"ok":true}'; end if; -- champ invisible, rempli par les robots seulement
+  if j is null or j not in ('cmd','shop','app','bug','idee','don','pro') or e !~ '^[^[:space:]@<>"'']+@[^[:space:]@<>"'']+[.][^[:space:]@<>"'']{2,}$' or length(e) > 120 or length(t) not between 5 and 1500 then return tiplus.err('valeur'); end if;
+  if tiplus.frein('ctc', tiplus.ip(), 5, 600) then return tiplus.err('trop'); end if;
+  if j in ('cmd','shop') and coalesce(p->>'slug','') <> '' then b := tiplus.trouve(p->>'slug'); if b.id is null then return tiplus.err('inconnue'); end if; end if;
+  insert into tiplus.messages (boutique, sujet, nom, email, texte, infos) values (b.id, j, tiplus.txt(p->>'nom', 60), e, t, tiplus.txt(p->>'infos', 200)) returning * into m;
+  for x in select q.id, q.canal from tiplus.boutiques q join tiplus.comptes c on c.id = q.compte where q.id = b.id or b.id is null and c.fondateur loop
+    perform tiplus.signal('p-' || x.canal, '{"msg":1}'); perform tiplus.pousser('comptoir', x.id, null, jsonb_build_object('t', 'Nouveau message' || case when m.nom <> '' then ' · ' || m.nom else '' end, 'b', left(regexp_replace(m.texte, '\s+', ' ', 'g'), 110), 'u', '?p=comptoir', 'tag', 'message'));
+  end loop;
+  return jsonb_build_object('ok', true, 'ref', upper(left(m.id::text, 6))); end $$;
+create function tiplus.f_messages(s tiplus.sessions, p jsonb) returns jsonb language plpgsql volatile set search_path = '' as $$ begin
+  if s.role <> 'patron' then return tiplus.err('droit'); end if;
+  if p ? 'lu' then update tiplus.messages set lu = true where id = (p->>'lu')::uuid and id in (select id from tiplus.boite(s)); end if;
+  if p ? 'ote' then delete from tiplus.messages where id = (p->>'ote')::uuid and id in (select id from tiplus.boite(s)); end if;
+  return jsonb_build_object('n', tiplus.non_lus(s), 'l', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'j', m.sujet, 'n', m.nom, 'e', m.email, 'x', m.texte, 'i', m.infos, 'lu', m.lu, 't', tiplus.sec(m.cree), 'tp', m.boutique is null) order by m.cree desc) from (select * from tiplus.boite(s) order by cree desc limit 100) m), '[]'::jsonb)); end $$;
+
 -- ---------- appareils, mot de passe, invitations, fermeture du compte ----------
 create function tiplus.f_appareils(s tiplus.sessions, p jsonb) returns jsonb language plpgsql volatile set search_path = '' as $$ begin
   if s.role <> 'patron' then return tiplus.err('droit'); end if; if p ? 'ote' then delete from tiplus.sessions where boutique = s.boutique and id = (p->>'ote')::uuid and id <> s.id; end if;
@@ -520,7 +548,7 @@ declare c tiplus.comptes; begin
   if extensions.crypt(left(coalesce(p->>'cle',''), 64), c.mdp) <> c.mdp then return tiplus.err('identifiants'); end if;
   insert into tiplus.a_effacer select d.nom from tiplus.depots d join tiplus.boutiques b on b.id = d.boutique where b.compte = c.id on conflict do nothing; delete from tiplus.comptes where id = c.id; return '{"ok":true}'; end $$;
 create function tiplus.f_export(s tiplus.sessions, p jsonb) returns jsonb language sql stable set search_path = '' as $$
-  select case when s.role <> 'patron' then tiplus.err('droit') else jsonb_build_object('boutique', tiplus.vitrine(b, true), 'commandes', coalesce((select jsonb_agg(tiplus.commande_json(c) order by c.cree) from tiplus.commandes c where c.boutique = b.id), '[]'::jsonb)) end from tiplus.boutiques b where b.id = s.boutique $$;
+  select case when s.role <> 'patron' then tiplus.err('droit') else jsonb_build_object('boutique', tiplus.vitrine(b, true), 'commandes', coalesce((select jsonb_agg(tiplus.commande_json(c) order by c.cree) from tiplus.commandes c where c.boutique = b.id), '[]'::jsonb), 'messages', coalesce((select jsonb_agg(jsonb_build_object('sujet', m.sujet, 'nom', m.nom, 'email', m.email, 'texte', m.texte, 'date', m.cree) order by m.cree) from tiplus.messages m where m.boutique = b.id), '[]'::jsonb)) end from tiplus.boutiques b where b.id = s.boutique $$;
 
 -- ---------- ménage : on ne garde pas les noms ni les téléphones au-delà de 30 jours ----------
 create function tiplus.menage(b uuid) returns void language plpgsql volatile set search_path = '' as $$ begin
@@ -529,7 +557,7 @@ create function tiplus.menage(b uuid) returns void language plpgsql volatile set
   delete from tiplus.abonnes a using tiplus.commandes c where a.commande = c.id and c.boutique = b and c.retrait < now() - interval '2 days';
   with o as (delete from tiplus.stories where boutique = b and at < now() - interval '3 days' returning g, sv) insert into tiplus.a_effacer select z from o, unnest(array[o.g, o.sv]) z where z is not null on conflict do nothing;
   insert into tiplus.a_effacer select d.nom from tiplus.depots d where d.boutique = b and d.expire < now() - interval '1 day' and not exists (select 1 from tiplus.produits p where p.boutique = b and d.nom in (p.g, p.s)) and not exists (select 1 from tiplus.stories s where s.boutique = b and d.nom in (s.g, s.sv)) and not exists (select 1 from tiplus.boutiques q where q.id = b and d.nom in (q.fiche->>'photo', q.fiche->>'photos', q.fiche->>'icone')) on conflict do nothing;
-  delete from tiplus.depots d using tiplus.a_effacer a where d.nom = a.nom and d.boutique = b; delete from tiplus.envois where cree < now() - interval '1 day'; end $$;
+  delete from tiplus.depots d using tiplus.a_effacer a where d.nom = a.nom and d.boutique = b; delete from tiplus.envois where cree < now() - interval '1 day'; delete from tiplus.messages where cree < now() - interval '12 months'; end $$;
 
 -- ---------- la porte d’entrée ----------
 create function public.tiplus(f text, p jsonb default '{}') returns jsonb language plpgsql volatile security definer set search_path = '' as $$
@@ -537,7 +565,7 @@ declare s tiplus.sessions; begin
   p := coalesce(p, '{}'); if pg_column_size(p) > 60000 then return tiplus.err('valeur'); end if;
   case f
     when 'boutique' then return tiplus.f_boutique(p); when 'commander' then return tiplus.f_commander(p); when 'suivre' then return tiplus.f_suivre(p); when 'annuler' then return tiplus.f_annuler(p); when 'arrive' then return tiplus.f_arrive(p);
-    when 'carte' then return tiplus.f_carte(p); when 'tampon' then return tiplus.f_tampon(p); when 'lot' then return tiplus.f_lot(p); when 'oublier' then return tiplus.f_oublier(p); when 'prevenir' then return tiplus.f_prevenir(p);
+    when 'carte' then return tiplus.f_carte(p); when 'tampon' then return tiplus.f_tampon(p); when 'lot' then return tiplus.f_lot(p); when 'oublier' then return tiplus.f_oublier(p); when 'prevenir' then return tiplus.f_prevenir(p); when 'contact' then return tiplus.f_contact(p);
     when 'invitation' then return tiplus.f_invitation(p); when 'inscrire' then return tiplus.f_inscrire(p); when 'entrer' then return tiplus.f_entrer(p); when 'secours' then return tiplus.f_secours(p); when 'lier' then return tiplus.f_lier(p);
     when 'config' then return jsonb_build_object('vapid', (select v from tiplus.reglages where k = 'vapid_pub'), 'h', tiplus.sec(now()));
     else null; end case;
@@ -546,7 +574,7 @@ declare s tiplus.sessions; begin
     when 'moi' then return tiplus.moi(s); when 'comptoir' then return tiplus.f_comptoir(s, p); when 'etat' then return tiplus.f_etat(s, p); when 'pause' then return tiplus.f_pause(s, p); when 'fiche' then return tiplus.f_fiche(s, p);
     when 'produits' then return tiplus.f_produits(s, p); when 'photo' then return tiplus.f_photo(s, p); when 'four' then return tiplus.f_four(s, p); when 'panier' then return tiplus.f_panier(s, p); when 'story' then return tiplus.f_story(s, p);
     when 'chiffres' then return tiplus.f_chiffres(s, p); when 'essai' then return tiplus.f_essai(s, p); when 'appareils' then return tiplus.f_appareils(s, p); when 'jumeler' then return tiplus.f_jumeler(s, p); when 'mdp' then return tiplus.f_mdp(s, p);
-    when 'inviter' then return tiplus.f_inviter(s, p); when 'sortir' then return tiplus.f_sortir(s, p); when 'supprimer' then return tiplus.f_supprimer(s, p); when 'export' then return tiplus.f_export(s, p);
+    when 'inviter' then return tiplus.f_inviter(s, p); when 'sortir' then return tiplus.f_sortir(s, p); when 'supprimer' then return tiplus.f_supprimer(s, p); when 'export' then return tiplus.f_export(s, p); when 'messages' then return tiplus.f_messages(s, p);
     else return tiplus.err('fonction'); end case; end $$;
 
 -- réservé au serveur : ce qu’il faut pour envoyer une notification, puis le ménage des adresses mortes et des photos retirées

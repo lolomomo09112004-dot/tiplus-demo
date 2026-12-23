@@ -6,6 +6,7 @@
 //   CONTACT_FROM    expéditeur, sur un domaine validé chez Resend, ex. : Tiplus <bonjour@votre-domaine.fr>
 // Sans ces trois réglages, la fonction répond 503 et l'appli dit clairement que le message n'est pas parti.
 
+const U = process.env.TP_U || '', K = process.env.TP_K || ''; // la base, quand les comptes sont ouverts
 const PER_IP = 5;                // messages par adresse IP…
 const WINDOW = 10 * 60 * 1000;   // …toutes les 10 minutes (par instance)
 const TOPICS = { cmd: 'Ma commande', shop: 'La boutique', app: "L'appli", bug: 'Un problème', idee: 'Une idée', don: 'Mes données', pro: 'Je suis commerçant', retractation: 'Renonciation au contrat' };
@@ -50,7 +51,8 @@ module.exports = async function handler(req, res) {
   if (!topic || !MAIL.test(email) || message.length < 5 || (topic === 'retractation' && (!name || !order))) { res.status(400).json({ error: 'invalid' }); return; }
 
   const key = process.env.RESEND_API_KEY, to = process.env.CONTACT_TO, from = process.env.CONTACT_FROM;
-  if (!key || !to || !from) { res.status(503).json({ error: 'off' }); return; }
+  const mail = key && to && from, base = topic !== 'retractation' && /^https:/.test(U);
+  if (!mail && !base) { res.status(503).json({ error: 'off' }); return; }
 
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'inconnu';
   const now = Date.now();
@@ -58,6 +60,18 @@ module.exports = async function handler(req, res) {
   if (recent.length >= PER_IP) { res.status(429).json({ error: 'slow' }); return; }
   recent.push(now); hits.set(ip, recent);
   if (hits.size > 5000) hits.clear();
+
+  // sans e-mail réglé, le message arrive au comptoir du fondateur
+  if (!mail) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 8000);
+    try {
+      const h = { apikey: K, 'content-type': 'application/json' }; if (/^ey/.test(K)) h.authorization = 'Bearer ' + K;
+      const r = await fetch(U + '/rest/v1/rpc/tiplus', { method: 'POST', headers: h, signal: ctl.signal, body: JSON.stringify({ f: 'contact', p: { sujet: topic, nom: name, email, texte: message, infos: [order && 'Commande n° ' + order, diag].filter(Boolean).join(' · '), slug: '' } }) });
+      const j = r.ok ? await r.json() : {};
+      if (j.ok) res.status(200).json({ ok: true, ref: j.ref }); else res.status(j.erreur === 'trop' ? 429 : 502).json({ error: 'upstream' });
+    } catch (e) { res.status(502).json({ error: 'upstream' }); } finally { clearTimeout(timer); }
+    return;
+  }
 
   const ref = 'TP-' + now.toString(36).toUpperCase().slice(-6) + Math.floor(Math.random() * 36).toString(36).toUpperCase();
   const when = new Date(now).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'long', timeStyle: 'short' });
