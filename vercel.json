@@ -132,6 +132,10 @@
     {
       "source": "/c/:slug",
       "destination": "/api/c?slug=:slug"
+    },
+    {
+      "source": "/essai/:m",
+      "destination": "/api/e?m=:m"
     }
   ],
   "redirects": [

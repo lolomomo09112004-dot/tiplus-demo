@@ -1,7 +1,7 @@
 # Tiplus, démonstration
 
 L'appli d'un commerce de quartier : commande à l'avance, carte de fidélité, fournées, stories, assistant.
-Site statique (aucune étape de construction) et quatre petites fonctions serverless. Hébergement prévu : Vercel.
+Site statique (aucune étape de construction) et cinq petites fonctions serverless. Hébergement prévu : Vercel.
 
 La boulangerie présentée est réelle, mais **cette démonstration n'est pas officielle** : elle n'a ni commandé, ni validé cette appli.
 Les pages demandent donc aux moteurs de recherche de ne pas les indexer (`noindex`).
@@ -15,6 +15,7 @@ Les pages demandent donc aux moteurs de recherche de ne pas les indexer (`noinde
 | `api/chat.js` | Malo, l'assistant (API Anthropic) |
 | `api/contact.js` | Formulaire de contact et renonciation au contrat (Resend) |
 | `api/c.js` | Adresse courte d'une boutique, `/c/ma-boutique` : nom et photo pour les aperçus de lien, puis ouverture de l'appli |
+| `api/e.js`, `partage-*.jpg` | Lien d'un essai, `/essai/boulangerie?nom=…`, avec son aperçu |
 | `api/manifest.js` | Nom et icône de chaque boutique pour l'écran d'accueil, et ceux du comptoir |
 | `icones/` | Icônes du comptoir et icône par défaut d'une boutique |
 | `mentions-legales/`, `conditions-vente/`… | Pages légales, aide et contact, avec une adresse directe |
@@ -38,7 +39,7 @@ Les pages demandent donc aux moteurs de recherche de ne pas les indexer (`noinde
 ## Essayer avec une vraie boutique
 
 `/essayer` ouvre l'essai commerçant : métier, nom, horaires, prix, et le comptoir s'ouvre avec une première commande. Tout reste sur le téléphone.
-Dans « Réglages » du comptoir, « Envoyer cet essai » prépare un lien au nom de la boutique, avec ses prix : `/?p=commercant&m=boulangerie&nom=…&ville=…`.
+Dans « Réglages » du comptoir, « Envoyer cet essai » prépare un lien au nom de la boutique, avec ses prix : `/essai/boulangerie?nom=…&ville=…`. Dans un message, l'aperçu montre le nom de la boutique. Rien n'est enregistré, tout est dans l'adresse.
 
 ## Réglages Vercel (Settings > Environment Variables)
 
