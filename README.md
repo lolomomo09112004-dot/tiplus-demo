@@ -17,7 +17,7 @@ Les pages demandent donc aux moteurs de recherche de ne pas les indexer (`noinde
 | `mentions-legales/`, `conditions-vente/`… | Pages légales, aide et contact, avec une adresse directe |
 | `vercel.json` | En-têtes de sécurité et durée de cache |
 | `lecteur-qr.js` | Lecture du code affiché en caisse, chargée au premier scan (projet libre `qr`) |
-| `photos/` | Photos d'exemple de la Boutique (Unsplash, Pexels), en grand et en vignettes (`s/`) |
+| `photos/` | Photos d'exemple (Unsplash, Pexels, Wikimedia Commons), en grand et en vignettes (`s/`). `une-*.webp` : la grande photo de l'accueil. `vapeur-*.webp` : la vapeur de la fournée |
 | `inc/`, `bz/`, `captures/`, `raccourcis/`, `splash/` | Images |
 
 ## Avant la mise en vente

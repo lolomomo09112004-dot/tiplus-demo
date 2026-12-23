@@ -2,9 +2,9 @@
 
 Ces photos servent à la démonstration. Le commerçant les remplace par les siennes depuis « Espace commerçant », « Ma boutique ».
 
-Licences : [Unsplash](https://unsplash.com/license) et [Pexels](https://www.pexels.com/license/). Usage commercial gratuit, sans obligation de citer l’auteur. Les photos ont été recadrées au carré, allégées et légèrement accordées entre elles.
+Licences : [Unsplash](https://unsplash.com/license), [Pexels](https://www.pexels.com/license/) et, pour une photo, Wikimedia Commons en [CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.fr). Usage commercial gratuit, sans obligation de citer l’auteur. Les photos ont été recadrées au carré, allégées et légèrement accordées entre elles.
 
-## Origine vérifiée, photo par photo (40)
+## Origine vérifiée, photo par photo (49)
 
 | Fichier | Auteur | Origine |
 |---|---|---|
@@ -48,8 +48,17 @@ Licences : [Unsplash](https://unsplash.com/license) et [Pexels](https://www.pexe
 | tulipes-blanches.webp | voir la page | [Unsplash](https://unsplash.com/photos/1589994160839-163cd867cfe8) |
 | dahlias.webp | voir la page | [Unsplash](https://unsplash.com/photos/1444021465936-c6ca81d39b84) |
 | bouquet-blanc.webp | Taisiia Stupak | [Unsplash](https://unsplash.com/photos/7d2PUvx8VWU) |
+| kouign-amann.webp | Syced | [Wikimedia Commons, CC0](https://commons.wikimedia.org/wiki/File:Kouign_Amann_sold_in_Tokyo_bakery_(upside_down).jpg), lumière corrigée |
+| croissant-nuit.webp | voir la page | [Unsplash](https://images.unsplash.com/photo-1555507036-ab1f4038808a) |
+| tarte-fruits.webp | voir la page | [Pexels](https://www.pexels.com/photo/4748367/) |
+| panier-soir.webp | voir la page | [Pexels](https://www.pexels.com/photo/257843/) |
+| gateau-fruits.webp | voir la page | [Pexels](https://www.pexels.com/photo/18613262/) |
+| barbecue.webp | voir la page | [Pexels](https://www.pexels.com/photo/barbecue-and-sausage-on-grill-12739828/) |
+| kraft.webp | voir la page | [Unsplash](https://images.unsplash.com/photo-1565695951564-007d8f297e48) |
+| une-boucherie.webp | voir la page | [Pexels](https://www.pexels.com/photo/raw-beef-on-table-11898916/), la même que cote-de-boeuf |
+| une-fleuriste.webp | voir la page | [Unsplash](https://images.unsplash.com/photo-1642751652611-bb9a7cad58a3) |
 
-## Origine déclarée par le projet d’où elles viennent (20)
+## Origine déclarée par le projet d’où elles viennent (22)
 
 Le projet GitHub indique « Unsplash et Pexels » pour toutes ses photos, sans donner le lien de chacune. À remplacer par les photos du commerçant, ou à vérifier une par une, avant une mise en vente.
 
@@ -75,3 +84,12 @@ Le projet GitHub indique « Unsplash et Pexels » pour toutes ses photos, sans d
 | sandwich.webp | github.com/AwayFN/site-demo-boulangerie |
 | formule.webp | github.com/AwayFN/site-demo-boulangerie |
 | chouquettes.webp | github.com/yuyu78/pastry-online-shop |
+| croissant-chocolat.webp | github.com/yuyu78/pastry-online-shop |
+| une-boulangerie.webp, une-boulangerie-xl.webp | github.com/AtmanTest/boulangerie-m |
+
+## Autres images
+
+| Fichier | Origine |
+|---|---|
+| devanture.webp | La devanture de la boulangerie, déjà utilisée pour l’icône de l’appli. À faire valider par la boulangerie avant toute mise en ligne officielle |
+| vapeur-1.webp, vapeur-2.webp, vapeur-3.webp | Calculées pour Tiplus, aucune photo derrière |

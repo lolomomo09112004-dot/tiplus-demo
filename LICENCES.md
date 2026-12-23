@@ -14,7 +14,7 @@
 
 Les viennoiseries, gâteaux et charcuteries détourés, le drapeau breton et Malo ont été dessinés pour Tiplus.
 
-Les photos de la Boutique viennent d'Unsplash et de Pexels (licences gratuites, usage commercial permis). Détail : `photos/CREDITS.md`.
+Les photos viennent d'Unsplash et de Pexels (licences gratuites, usage commercial permis), et une de Wikimedia Commons (CC0). La vapeur de la fournée est calculée. Détail : `photos/CREDITS.md`.
 
 ## Textes des licences
 
