@@ -5,7 +5,7 @@
 // Préchargement de navigation : la page part sur le réseau pendant que ce script démarre.
 // Icônes et images : copie locale d'abord. La vidéo du drapeau et les appels à /api passent directement par le réseau.
 // Les pages légales ont chacune leur copie : elles ne remplacent jamais celle de l'appli.
-const C='tiplus-demo-v20',HOME='./',F=[HOME,'manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','lecteur-qr.js','photos/devanture.webp','photos/une-boulangerie.webp','photos/vapeur-1.webp','photos/vapeur-2.webp','photos/vapeur-3.webp','photos/s/croissant.webp','photos/s/levain.webp','photos/s/macarons.webp','photos/s/panier-soir.webp','photos/fraisier.webp','photos/croissant-nuit.webp','photos/kouign-amann.webp','photos/buche.webp'],WAIT=3000;
+const C='tiplus-demo-v21',HOME='./',F=[HOME,'manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','lecteur-qr.js','photos/devanture.webp','photos/une-boulangerie.webp','photos/vapeur-1.webp','photos/vapeur-2.webp','photos/vapeur-3.webp','photos/s/croissant.webp','photos/s/levain.webp','photos/s/macarons.webp','photos/s/panier-soir.webp','photos/fraisier.webp','photos/croissant-nuit.webp','photos/kouign-amann.webp','photos/buche.webp'],WAIT=3000;
 const APP=new URL('./',self.location).pathname;
 self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(C);await c.add(HOME);await Promise.all(F.slice(1).map(f=>c.add(f).catch(()=>{})))})());self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{
