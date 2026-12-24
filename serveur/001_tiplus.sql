@@ -64,7 +64,7 @@ create table tiplus.produits (
   id text not null check (id ~ '^[a-z0-9-]{1,48}$'),
   nom text not null, prix int not null check (prix between 1 and 100000), rayon text not null, format text not null default '',
   descr text not null default '', allerg jsonb, verif boolean not null default false,
-  delai int not null default 0 check (delai between 0 and 168),
+  delai int not null default 0 check (delai between 0 and 168), lot int check (lot between 1 and 999),
   nouveau timestamptz, masque boolean not null default false, epuise date,
   ordre int not null default 0, g text, s text, teinte text,
   primary key (boutique, id));
@@ -169,10 +169,15 @@ declare l timestamp := t at time zone 'Europe/Paris'; m numeric := extract(hour 
   return x is not null and m >= (x->>0)::numeric and m <= (x->>1)::numeric and not (jsonb_array_length(x) = 4 and m > (x->>2)::numeric and m < (x->>3)::numeric); end $$;
 
 -- ---------- la vitrine, telle que les clients la reçoivent ----------
+-- un produit préparé en quantité limitée : ce que les commandes ont déjà pris, jour de retrait par jour de retrait
+create function tiplus.pris(b uuid, i text, d date) returns int language sql stable set search_path = '' as $$
+  select coalesce(sum((e->>2)::int), 0)::int from tiplus.commandes c, jsonb_array_elements(c.lignes) e where c.boutique = b and c.etat < 4 and c.retrait >= (d::timestamp at time zone 'Europe/Paris') and c.retrait < ((d + 1)::timestamp at time zone 'Europe/Paris') and e->>0 = i $$;
+create function tiplus.restes(b uuid, i text, l int) returns jsonb language sql stable set search_path = '' as $$
+  select jsonb_object_agg(jr, greatest(l - n, 0)) from (select tiplus.jour(c.retrait) jr, sum((e->>2)::int)::int n from tiplus.commandes c, jsonb_array_elements(c.lignes) e where c.boutique = b and c.etat < 4 and c.retrait >= (tiplus.jour(now())::timestamp at time zone 'Europe/Paris') and e->>0 = i group by 1) z $$;
 create function tiplus.produit_json(p tiplus.produits) returns jsonb language sql stable set search_path = '' as $$
   select jsonb_strip_nulls(jsonb_build_object('id', p.id, 'n', p.nom, 'p', p.prix, 'c', p.rayon, 'w', nullif(p.format,''), 'd', nullif(p.descr,''), 'h', nullif(p.delai,0),
     'nv', case when p.nouveau > now() - interval '21 days' then 1 end, 'x', case when p.masque then 1 end, 'ep', case when p.epuise >= tiplus.jour(now()) then p.epuise end,
-    'g', p.g, 's', p.s, 't', p.teinte, 'av', case when p.verif then 1 end)) || jsonb_build_object('a', p.allerg) $$;
+    'g', p.g, 's', p.s, 't', p.teinte, 'av', case when p.verif then 1 end, 'lot', p.lot, 'rs', case when p.lot is not null then tiplus.restes(p.boutique, p.id, p.lot) end)) || jsonb_build_object('a', p.allerg) $$;
 create function tiplus.vitrine(b tiplus.boutiques, pro boolean default false) returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object('v', b.v, 'slug', b.slug, 'etat', b.etat, 'tpl', b.tpl, 'nom', b.nom, 'h', b.h, 'canal', 'v-' || b.slug,
     'exc', coalesce((select jsonb_object_agg(k, e) from jsonb_each(b.exc) as t(k, e) where k >= (tiplus.jour(now()) - 1)::text), '{}'::jsonb),
@@ -324,6 +329,7 @@ declare a tiplus.produits; n tiplus.produits; neuf boolean; al jsonb; begin
   if q ? 'a' then if jsonb_typeof(q->'a') = 'array' then select coalesce(jsonb_agg(tiplus.txt(e, 40)), '[]') into al from (select e from jsonb_array_elements_text(q->'a') e limit 16) z; n.allerg := al; else n.allerg := null; end if; end if;
   if q ? 'av' then n.verif := coalesce((q->>'av') in ('1','true'), false); end if;
   if q ? 'h' then n.delai := least(greatest(coalesce((q->>'h')::int, 0), 0), 168); end if;
+  if q ? 'lot' then n.lot := case when coalesce(q->>'lot','') ~ '^[0-9]{1,3}$' and (q->>'lot')::int > 0 then (q->>'lot')::int end; end if;
   if q ? 'nv' then n.nouveau := case when (q->>'nv') in ('1','true') then coalesce(a.nouveau, now()) end; end if;
   if q ? 'x' then n.masque := coalesce((q->>'x') in ('1','true'), false); end if;
   if q ? 'ep' then n.epuise := case when (q->>'ep') in ('1','true') then tiplus.jour(now()) when q->>'ep' = 'toujours' then date '2099-12-31' end; end if;
@@ -334,7 +340,7 @@ declare a tiplus.produits; n tiplus.produits; neuf boolean; al jsonb; begin
   if length(coalesce(n.nom,'')) < 1 then return 'nom'; end if; if n.prix is null or n.prix not between 1 and 100000 then return 'prix'; end if;
   n.rayon := coalesce(nullif(n.rayon,''), 'Produits'); n.format := coalesce(n.format,''); n.descr := coalesce(n.descr,''); n.delai := coalesce(n.delai,0); n.masque := coalesce(n.masque,false); n.verif := coalesce(n.verif,false);
   if n.ordre is null then select coalesce(max(ordre),0) + 1 into n.ordre from tiplus.produits where boutique = b; end if;
-  insert into tiplus.produits select n.* on conflict (boutique, id) do update set nom = excluded.nom, prix = excluded.prix, rayon = excluded.rayon, format = excluded.format, descr = excluded.descr, allerg = excluded.allerg, verif = excluded.verif, delai = excluded.delai, nouveau = excluded.nouveau, masque = excluded.masque, epuise = excluded.epuise, ordre = excluded.ordre, g = excluded.g, s = excluded.s, teinte = excluded.teinte;
+  insert into tiplus.produits select n.* on conflict (boutique, id) do update set nom = excluded.nom, prix = excluded.prix, rayon = excluded.rayon, format = excluded.format, descr = excluded.descr, allerg = excluded.allerg, verif = excluded.verif, delai = excluded.delai, lot = excluded.lot, nouveau = excluded.nouveau, masque = excluded.masque, epuise = excluded.epuise, ordre = excluded.ordre, g = excluded.g, s = excluded.s, teinte = excluded.teinte;
   return null; exception when invalid_text_representation or numeric_value_out_of_range then return 'valeur'; end $$;
 create function tiplus.f_produits(s tiplus.sessions, p jsonb) returns jsonb language plpgsql volatile set search_path = '' as $$
 declare x jsonb; e text; r jsonb := '{}'; q jsonb; begin
@@ -385,7 +391,7 @@ declare b tiplus.boutiques := tiplus.trouve(p->>'slug'); begin
   if (p->>'v')::bigint = b.v and p->>'slug' = b.slug and (p->>'j') = tiplus.jour(now())::text then return jsonb_build_object('v', b.v, 'pareil', true); end if;
   return tiplus.vitrine(b) || jsonb_build_object('j', tiplus.jour(now())); end $$;
 create function tiplus.f_commander(p jsonb) returns jsonb language plpgsql volatile set search_path = '' as $$
-declare b tiplus.boutiques := tiplus.trouve(p->>'slug'); c tiplus.commandes; cid uuid; ret timestamptz; x jsonb; q tiplus.produits; k int; l jsonb := '[]'; tot int := 0; na int := 0; dmax int := 0; jr date; j text; dl int; qui text := tiplus.txt(p->>'qui', 30); begin
+declare b tiplus.boutiques := tiplus.trouve(p->>'slug'); c tiplus.commandes; cid uuid; ret timestamptz; x jsonb; q tiplus.produits; k int; l jsonb := '[]'; tot int := 0; na int := 0; dmax int := 0; lim boolean := false; deja int; jr date; j text; dl int; qui text := tiplus.txt(p->>'qui', 30); begin
   if b.id is null or b.etat <> 'ligne' then return tiplus.err('inconnue'); end if;
   cid := (p->>'id')::uuid; j := p->>'jeton'; if cid is null or length(coalesce(j,'')) < 24 then return tiplus.err('valeur'); end if;
   -- la même commande renvoyée après une coupure de réseau ne compte qu’une fois
@@ -405,13 +411,14 @@ declare b tiplus.boutiques := tiplus.trouve(p->>'slug'); c tiplus.commandes; cid
     else
       select * into q from tiplus.produits where boutique = b.id and id = x->>0; if q.id is null or q.masque then return tiplus.err('retire') || jsonb_build_object('p', x->>0); end if;
       if q.epuise >= jr then return tiplus.err('epuise') || jsonb_build_object('p', q.id); end if;
+      if q.lot is not null then lim := true; select tiplus.pris(b.id, q.id, jr) + coalesce(sum((e->>2)::int), 0) into deja from jsonb_array_elements(l) e where e->>0 = q.id; if deja + k > q.lot then return tiplus.err('epuise') || jsonb_build_object('p', q.id, 'r', greatest(q.lot - deja, 0)); end if; end if;
       dmax := greatest(dmax, q.delai); l := l || jsonb_build_array(jsonb_build_array(q.id, q.nom || case when q.format <> '' then ' (' || q.format || ')' else '' end, k, q.prix)); tot := tot + k * q.prix; end if; end loop;
   if na > 150 then return tiplus.err('valeur'); end if; if dmax > 0 and ret < now() + make_interval(hours => dmax) - interval '10 minutes' then return tiplus.err('delai') || jsonb_build_object('h', dmax); end if;
   -- le prix a changé entre-temps : on le dit, et le client confirme
   if (p->>'tot')::int is distinct from tot then return tiplus.err('prix') || jsonb_build_object('tot', tot); end if;
   update tiplus.boutiques set seq = seq + 1, num = num + 1, panier = b.panier where id = b.id returning seq, num into b.seq, b.num;
-  insert into tiplus.commandes (id, boutique, n, jeton, appareil, qui, tel, note, lignes, total, retrait, seq) values (cid, b.id, 100 + b.num % 900, tiplus.empreinte(j), tiplus.empreinte(p->>'appareil'), qui, tiplus.txt(p->>'tel', 20), tiplus.txt(p->>'note', 90), l, tot, ret, b.seq) returning * into c;
-  if b.panier is not null and l @> '[["panier"]]' then perform tiplus.bouge(b.id); end if;
+  insert into tiplus.commandes (id, boutique, n, jeton, appareil, qui, tel, note, lignes, total, retrait, seq) values (cid, b.id, 100 + b.num % 900, tiplus.empreinte(j), tiplus.empreinte(p->>'appareil'), qui, tiplus.txt(p->>'tel', 20), tiplus.txt(p->>'note', 200), l, tot, ret, b.seq) returning * into c;
+  if lim or b.panier is not null and l @> '[["panier"]]' then perform tiplus.bouge(b.id); end if;
   perform tiplus.signal('p-' || b.canal, jsonb_build_object('q', b.seq));
   perform tiplus.pousser('comptoir', b.id, c.id, jsonb_build_object('t', 'Nouvelle commande · ' || c.qui, 'b', tiplus.quand(ret) || ' · ' || (select string_agg((e->>2) || ' × ' || (e->>1), ', ') from jsonb_array_elements(l) e), 'u', '?p=comptoir', 'tag', 'c' || c.n));
   return tiplus.commande_json(c); exception when invalid_text_representation or numeric_value_out_of_range or datetime_field_overflow then return tiplus.err('valeur'); end $$;
@@ -433,7 +440,8 @@ declare c tiplus.commandes; begin
   perform tiplus.pousser('comptoir', c.boutique, c.id, jsonb_build_object('t', 'Commande annulée · ' || c.qui, 'b', 'N° ' || c.n || ', ' || tiplus.quand(c.retrait), 'u', '?p=comptoir', 'tag', 'c' || c.n)); return tiplus.commande_json(c); end $$;
 create function tiplus.rend_panier(c tiplus.commandes) returns void language plpgsql volatile set search_path = '' as $$
 declare k int; begin select sum((e->>2)::int) into k from jsonb_array_elements(c.lignes) e where e->>0 = 'panier'; if k > 0 then
-  update tiplus.boutiques set panier = jsonb_set(panier, '{reste}', to_jsonb((panier->>'reste')::int + k)) where id = c.boutique and panier->>'jour' = tiplus.jour(c.retrait)::text; perform tiplus.bouge(c.boutique); end if; end $$;
+  update tiplus.boutiques set panier = jsonb_set(panier, '{reste}', to_jsonb((panier->>'reste')::int + k)) where id = c.boutique and panier->>'jour' = tiplus.jour(c.retrait)::text; end if;
+  if k > 0 or exists (select 1 from jsonb_array_elements(c.lignes) e join tiplus.produits q on q.boutique = c.boutique and q.id = e->>0 and q.lot is not null) then perform tiplus.bouge(c.boutique); end if; end $$;
 create function tiplus.f_arrive(p jsonb) returns jsonb language plpgsql volatile set search_path = '' as $$
 declare c tiplus.commandes; begin
   update tiplus.commandes set arrive = coalesce(arrive, now()) where jeton = tiplus.empreinte(p->>'jeton') and etat < 3 returning * into c; if c.id is null then return tiplus.err('inconnue'); end if;
@@ -456,11 +464,16 @@ declare c tiplus.commandes; ne int := (p->>'st')::int; b tiplus.boutiques; begin
   if ne = 2 then perform tiplus.pousser('commande', b.id, c.id, jsonb_build_object('t', 'Votre commande est prête', 'b', 'N° ' || c.n || ' vous attend chez ' || b.nom || '.', 'u', '?c=' || b.slug || '&p=commandes', 'tag', 'cmd' || c.n));
   elsif ne = 4 then perform tiplus.pousser('commande', b.id, c.id, jsonb_build_object('t', 'Commande n° ' || c.n || ' refusée', 'b', c.motif || '.', 'u', '?c=' || b.slug || '&p=commandes', 'tag', 'cmd' || c.n)); end if;
   return jsonb_build_object('c', tiplus.commande_json(c)); exception when invalid_text_representation then return tiplus.err('valeur'); end $$;
+create function tiplus.meilleurs(b uuid, n int) returns jsonb language sql stable set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_array(i, q, t, nm) order by q desc, t desc), '[]'::jsonb) from (select e->>0 i, sum((e->>2)::int)::int q, sum((e->>2)::int * (e->>3)::int)::int t, max(e->>1) nm from tiplus.commandes c, jsonb_array_elements(c.lignes) e
+    where c.boutique = b and c.etat < 4 and tiplus.jour(c.retrait) between tiplus.jour(now()) - (n - 1) and tiplus.jour(now()) group by 1 order by 2 desc, 3 desc limit 5) z $$;
 create function tiplus.f_chiffres(s tiplus.sessions, p jsonb) returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object(
-    'j', (select jsonb_agg(jsonb_build_array(d::date, coalesce(k, 0), coalesce(t, 0), coalesce(pa.n, 0)) order by d) from generate_series(tiplus.jour(now()) - 13, tiplus.jour(now()), interval '1 day') d
-      left join (select tiplus.jour(retrait) jr, count(*) k, sum(total) t from tiplus.commandes where boutique = s.boutique and etat < 4 group by 1) c on c.jr = d::date left join tiplus.passages pa on pa.boutique = s.boutique and pa.jour = d::date),
-    'top', coalesce((select jsonb_agg(jsonb_build_array(i, q) order by q desc) from (select e->>0 i, sum((e->>2)::int) q from tiplus.commandes c, jsonb_array_elements(c.lignes) e where c.boutique = s.boutique and c.etat < 4 and c.cree > now() - interval '30 days' group by 1 order by 2 desc limit 5) z), '[]'::jsonb),
+    'j', (select jsonb_agg(jsonb_build_array(d::date, coalesce(k, 0), coalesce(t, 0), coalesce(pa.n, 0)) order by d) from generate_series(tiplus.jour(now()) - 59, tiplus.jour(now()), interval '1 day') d
+      left join (select tiplus.jour(retrait) jr, count(*) k, sum(total) t from tiplus.commandes where boutique = s.boutique and etat < 4 and retrait > now() - interval '61 days' group by 1) c on c.jr = d::date left join tiplus.passages pa on pa.boutique = s.boutique and pa.jour = d::date),
+    'top7', tiplus.meilleurs(s.boutique, 7), 'top', tiplus.meilleurs(s.boutique, 30),
+    'h', coalesce((select jsonb_agg(jsonb_build_array(h, k) order by h) from (select extract(hour from retrait at time zone 'Europe/Paris')::int h, count(*)::int k from tiplus.commandes where boutique = s.boutique and etat < 4 and retrait between now() - interval '30 days' and now() + interval '1 day' group by 1) z), '[]'::jsonb),
+    'cl', (select jsonb_build_array(count(*), count(*) filter (where k > 1)) from (select count(*) k from tiplus.commandes where boutique = s.boutique and etat < 4 and appareil is not null and retrait between now() - interval '30 days' and now() + interval '1 day' group by appareil) z),
     'cartes', (select count(*) from tiplus.cartes where boutique = s.boutique and total > 0), 'suivent', (select count(*) from tiplus.abonnes where boutique = s.boutique and genre = 'fournee')) $$;
 
 -- ---------- fidélité : le code affiché en caisse est signé, il change toutes les 30 secondes ----------

@@ -6,7 +6,7 @@ const METIER = { boulangerie: 'Boulangerie', boucherie: 'Boucherie', fleuriste: 
 
 module.exports = async function handler(req, res) {
   const q = req.query || {}, slug = String(q.slug || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 48);
-  const i = /^[a-z0-9-]{1,48}$/.test(q.i || '') ? '&p=boutique&i=' + q.i : /^[a-z]{3,12}$/.test(q.p || '') ? '&p=' + q.p : '';
+  const i = /^[a-z0-9._-]{3,900}$/.test(q.panier || '') ? '&panier=' + q.panier : /^[a-z0-9-]{1,48}$/.test(q.i || '') ? '&p=boutique&i=' + q.i : /^[a-z]{3,12}$/.test(q.p || '') ? '&p=' + q.p : '';
   const b = slug ? await boutique(slug) : null, but = '/?c=' + (b ? b.slug : slug) + i, hote = 'https://' + (req.headers['x-forwarded-host'] || req.headers.host || 'tiplus-demo.vercel.app');
   const nom = b ? b.nom : 'Votre commerce de quartier', d = b ? `${METIER[b.tpl]}${b.ville ? ' à ' + b.ville : ''}. Commandez à l’avance, c’est prêt quand vous arrivez.` : 'Commandez à l’avance, c’est prêt quand vous arrivez.';
   const p = b && (b.p || []).find((x) => x.id === b.top && x.g) || b && (b.p || []).find((x) => x.g), img = b && b.photo ? hote + '/ph/' + b.photo : p ? hote + '/ph/' + p.g : hote + '/partage.jpg';
