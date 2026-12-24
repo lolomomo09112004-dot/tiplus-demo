@@ -12,7 +12,8 @@ async function boutique(slug) {
     const j = r.ok ? await r.json() : null; return j && !j.erreur ? j : null;
   } catch (e) { return null; } finally { clearTimeout(t); }
 }
-const icones = (n) => [192, 512].flatMap((s) => [{ src: `/icones/${n}-${s}.png`, sizes: `${s}x${s}`, type: 'image/png', purpose: 'any' }, { src: `/icones/${n}-${s}.png`, sizes: `${s}x${s}`, type: 'image/png', purpose: 'maskable' }]);
+// « maskable » : Android découpe en rond, il lui faut un dessin plus au centre
+const icones = (n, m = n) => [192, 512].flatMap((s) => [{ src: `/icones/bleu/${n}-${s}.png`, sizes: `${s}x${s}`, type: 'image/png', purpose: 'any' }, { src: `/icones/bleu/${m}-${s}.png`, sizes: `${s}x${s}`, type: 'image/png', purpose: 'maskable' }]);
 
 // un nom court pour l'écran d'accueil : on enlève le métier, on ne coupe jamais un mot
 function court(n) {
@@ -32,7 +33,7 @@ module.exports = async function handler(req, res) {
   } else {
     const b = await boutique(String(q.c || ''));
     if (!b) { res.setHeader('Cache-Control', 'no-store'); return res.status(404).json({ error: 'inconnue' }); }
-    const u = '/?c=' + b.slug, ic = b.icone ? [{ src: '/ph/' + b.icone, sizes: '512x512', type: /png$/.test(b.icone) ? 'image/png' : 'image/jpeg', purpose: 'any' }, { src: '/ph/' + b.icone, sizes: '512x512', type: /png$/.test(b.icone) ? 'image/png' : 'image/jpeg', purpose: 'maskable' }] : icones('tiplus');
+    const u = '/?c=' + b.slug, ic = b.icone ? [{ src: '/ph/' + b.icone, sizes: '512x512', type: /png$/.test(b.icone) ? 'image/png' : 'image/jpeg', purpose: 'any' }, { src: '/ph/' + b.icone, sizes: '512x512', type: /png$/.test(b.icone) ? 'image/png' : 'image/jpeg', purpose: 'maskable' }] : icones('tiplus', 'tiplus-plein');
     m = { ...base, id: u, name: b.nom, short_name: court(b.nom), description: `${b.nom} : commandez à l’avance, c’est prêt quand vous arrivez.`, start_url: u, orientation: 'portrait', categories: ['food', 'shopping'], icons: ic, shortcuts: [{ name: 'Commander', url: u + '&p=commander' }, { name: 'La Boutique', short_name: 'Boutique', url: u + '&p=boutique' }, { name: 'Mes commandes', short_name: 'Commandes', url: u + '&p=commandes' }] };
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400');
   }
