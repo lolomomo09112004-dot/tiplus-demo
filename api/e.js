@@ -9,7 +9,7 @@ const nomOK = (s) => s.length > 1 && !/https?:|www\.|\/\/|@|\.(com|fr|net|org|io
 module.exports = function handler(req, res) {
   const q = req.query || {}, m = ['boulangerie', 'boucherie', 'fleuriste'].includes(q.m) ? q.m : 'boulangerie';
   const nom = propre(q.nom, 40), ville = propre(q.ville, 40), l = /^[a-z0-9._-]{1,900}$/.test(q.l || '') ? q.l : '';
-  const p = new URLSearchParams({ p: 'commercant', m }); if (nomOK(nom)) p.set('nom', nom); if (nom && ville && nomOK(ville)) p.set('ville', ville); if (l) p.set('l', l);
+  const p = new URLSearchParams({ p: 'commercant', m }); if (nomOK(nom)) p.set('nom', nom); if (nom && ville && nomOK(ville)) p.set('ville', ville); if (/^[0-9A-Fa-f]{6}$/.test(q.t || '')) p.set('t', q.t); if (l) p.set('l', l);
   const but = '/?' + p, hote = 'https://' + (req.headers['x-forwarded-host'] || req.headers.host || 'tiplus-demo.vercel.app');
   const t = nomOK(nom) ? nom + ' : votre appli à essayer' : 'Votre appli à essayer', d = 'Votre nom, vos produits, votre comptoir. Rien n’est en ligne : vous pouvez tout toucher.';
   res.setHeader('Content-Type', 'text/html; charset=utf-8');

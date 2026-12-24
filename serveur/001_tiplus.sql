@@ -28,7 +28,7 @@ create table tiplus.boutiques (
   nom text not null,
   etat text not null default 'brouillon' check (etat in ('brouillon','ligne','ferme')),
   pause timestamptz,                         -- commandes suspendues jusqu’à cette heure
-  fiche jsonb not null default '{}',         -- ville, adresse, tel, intro, accueil, photo, icone, mods, loy, delai, legal, top
+  fiche jsonb not null default '{}',         -- ville, adresse, tel, intro, accueil, photo, icone, mods, loy, delai, legal, top, teinte
   h jsonb not null,                          -- 7 jours, dimanche d’abord : null ou [ouvre, ferme] ou [ouvre, ferme, début pause, fin pause]
   exc jsonb not null default '{}',           -- jours particuliers : "2026-12-25": null ou horaires
   panier jsonb,                              -- panier du soir du jour : {jour, reste, prix, h}
@@ -277,8 +277,9 @@ create function tiplus.jette(n text) returns void language sql volatile set sear
 create function tiplus.fiche_ecrit(b uuid, q jsonb) returns text language plpgsql volatile set search_path = '' as $$
 declare f jsonb; o jsonb := '{}'; x record; m jsonb; begin
   select fiche into f from tiplus.boutiques where id = b; if q is null then return null; end if;
-  for x in select * from (values ('ville',40),('adresse',90),('tel',20),('intro',220),('accueil',160),('top',48),('teinte',6)) t(k, n) loop
+  for x in select * from (values ('ville',40),('adresse',90),('tel',20),('intro',220),('accueil',160),('top',48)) t(k, n) loop
     if q ? x.k then o := o || jsonb_build_object(x.k, tiplus.txt(q->>x.k, x.n)); end if; end loop;
+  if q ? 'teinte' then if q->>'teinte' ~ '^[0-9A-Fa-f]{6}$' then o := o || jsonb_build_object('teinte', upper(q->>'teinte')); else f := f - 'teinte'; end if; end if; -- la couleur de la boutique ; vide : celle du métier
   if q ? 'delai' then o := o || jsonb_build_object('delai', least(greatest(coalesce((q->>'delai')::int, 20), 0), 240)); end if;
   if jsonb_typeof(q->'mods') = 'object' then m := coalesce(f->'mods','{}');
     for x in select unnest(array['precommande','boutique','fournee','paniers','fidelite']) k loop if q->'mods' ? x.k then m := m || jsonb_build_object(x.k, case when (q->'mods'->>x.k) in ('1','true') then 1 else 0 end); end if; end loop; o := o || jsonb_build_object('mods', m); end if;
