@@ -91,5 +91,7 @@ Le projet GitHub indique « Unsplash et Pexels » pour toutes ses photos, sans d
 
 | Fichier | Origine |
 |---|---|
-| devanture.webp | La devanture de la boulangerie, déjà utilisée pour l’icône de l’appli. À faire valider par la boulangerie avant toute mise en ligne officielle |
+| devanture.webp, devanture-s.webp | La devanture de la boulangerie, déjà utilisée pour l’icône de l’appli. Agrandie quatre fois à partir d’un original de 294 × 220 points par des réseaux d’agrandissement libres ; le texte du petit panneau de droite a été recomposé. À faire valider par la boulangerie, ou à remplacer par une photo récente, avant toute mise en ligne officielle |
+| fond-boulangerie.webp | La même devanture, floutée : fond de l’accueil |
+| fond-boucherie.webp, fond-fleuriste.webp | Tirées de une-boucherie et de kraft (voir plus haut), éclaircies et floutées : fond de l’accueil |
 | vapeur-1.webp, vapeur-2.webp, vapeur-3.webp | Calculées pour Tiplus, aucune photo derrière |
